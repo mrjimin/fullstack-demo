@@ -62,3 +62,59 @@ allOpen {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+val frontendDir = "$projectDir/frontend"
+val isWindows = System.getProperty("os.name").lowercase().contains("windows")
+sourceSets {
+    main {
+        resources {
+            srcDirs("${projectDir}/src/main/resources")
+        }
+    }
+}
+
+tasks.processResources {
+    dependsOn("copyReactBuildFiles")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register<Exec>("npmAuditFix") {
+    group = BasePlugin.BUILD_GROUP
+    workingDir = file(frontendDir)
+    inputs.dir(frontendDir)
+
+    commandLine(
+        if (isWindows) listOf("npm.cmd", "audit", "fix")
+        else listOf("npm", "audit", "fix")
+    )
+}
+
+tasks.register<Exec>("installReact") {
+    group = BasePlugin.BUILD_GROUP
+    dependsOn("npmAuditFix")
+    workingDir = file(frontendDir)
+    inputs.dir(frontendDir)
+
+    commandLine(
+        if (isWindows) listOf("npm.cmd", "install")
+        else listOf("npm", "install")
+    )
+}
+
+tasks.register<Exec>("buildReact") {
+    group = BasePlugin.BUILD_GROUP
+    dependsOn("installReact")
+    workingDir = file(frontendDir)
+    inputs.dir(frontendDir)
+
+    commandLine(
+        if (isWindows) listOf("npm.cmd", "run", "build")
+        else listOf("npm", "run", "build")
+    )
+}
+
+tasks.register<Copy>("copyReactBuildFiles") {
+    dependsOn("buildReact")
+    from("$frontendDir/dist")
+    into("${projectDir}/src/main/resources/static")
+}

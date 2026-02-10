@@ -10,6 +10,10 @@ group = "com.example"
 version = "0.0.1-SNAPSHOT"
 description = "demo"
 
+tasks.bootJar {
+    destinationDirectory.set(file("$rootDir/out"))
+}
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
